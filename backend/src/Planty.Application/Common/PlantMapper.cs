@@ -19,8 +19,9 @@ public static class PlantMapper
         var wateringInterval = plant.Species?.WateringIntervalDays;
         var fertilizationInterval = plant.Species?.FertilizationIntervalDays;
         
-        DateTime? nextWateringDue = CalculateNextDue(lastWatered, plant.DateAdded, wateringInterval);
-        DateTime? nextFertilizationDue = CalculateNextDue(lastFertilized, plant.DateAdded, fertilizationInterval);
+        // A dead plant needs nothing anymore
+        DateTime? nextWateringDue = plant.DiedAt != null ? null : CalculateNextDue(lastWatered, plant.DateAdded, wateringInterval);
+        DateTime? nextFertilizationDue = plant.DiedAt != null ? null : CalculateNextDue(lastFertilized, plant.DateAdded, fertilizationInterval);
 
         return new PlantResponse(
             plant.Id,
@@ -42,7 +43,8 @@ public static class PlantMapper
             isShared,
             userRole,
             ownerId,
-            ownerName
+            ownerName,
+            plant.DiedAt
         );
     }
 

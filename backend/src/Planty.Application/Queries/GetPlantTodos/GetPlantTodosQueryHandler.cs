@@ -50,6 +50,9 @@ public class GetPlantTodosQueryHandler : IRequestHandler<GetPlantTodosQuery, IEn
             if (plant.Species == null)
                 continue;
 
+            if (plant.DiedAt != null)
+                continue;
+
             // Determine if plant is shared and get user's role
             bool isShared = plant.UserId != request.UserId;
             var userRole = isShared 

@@ -1,5 +1,5 @@
 import { getPlants } from '../api/plants.js';
-import { comingDays } from '../lib/care.js';
+import { comingDays, isAlive } from '../lib/care.js';
 import { daysFromToday, formatDue, plural } from '../lib/dates.js';
 import { useLoad } from '../lib/useLoad.js';
 import { Rota } from '../components/Rota.jsx';
@@ -8,7 +8,7 @@ import { Empty, Link, Loaded, PageHead } from '../components/ui.jsx';
 const DAYS = 21;
 
 export function SchedulePage() {
-  const state = useLoad(getPlants);
+  const state = useLoad(() => getPlants().then((plants) => plants.filter(isAlive)));
   return (
     <>
       <PageHead title="Schedule" note="The next three weeks, if everything is done on the day it's due." />

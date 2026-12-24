@@ -48,7 +48,7 @@ public class GetSpeciesQueryHandler : IRequestHandler<GetSpeciesQuery, IEnumerab
                 s.Description,
                 s.WateringIntervalDays,
                 s.FertilizationIntervalDays,
-                s.Plants.Count,
+                s.Plants.Count(p => p.DiedAt == null),
                 isShared,
                 isShared ? s.UserId : null,
                 isShared ? s.User?.UserName : null

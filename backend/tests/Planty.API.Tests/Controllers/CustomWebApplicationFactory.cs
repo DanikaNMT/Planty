@@ -64,6 +64,8 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IDisp
         using var scope = Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<PlantDbContext>();
 
+        context.Database.EnsureCreated();
+
         _testUser = new User
         {
             Id = Guid.NewGuid(),

@@ -149,6 +149,11 @@ dialog form { display: grid; gap: 18px; }
 .history small { display: block; font-size: 0.925rem; color: var(--muted); }
 .history time { flex: none; color: var(--muted); }
 
+.button.died { margin: 16px 0 0 -1rem; }
+.dead .photo img, .dead .photo svg, .faded img, .faded svg { filter: grayscale(1); }
+.graveyard { margin-top: 48px; }
+.graveyard[open] { padding-bottom: 32px; }
+
 /* Lists of species, locations and shares */
 .rows { width: 100%; border-collapse: collapse; text-align: left; }
 .rows th, .rows td { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line); vertical-align: middle; overflow-wrap: anywhere; }

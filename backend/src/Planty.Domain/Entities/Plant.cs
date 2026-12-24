@@ -8,6 +8,9 @@ public class Plant
     public DateTime DateAdded { get; set; } = DateTime.UtcNow;
     public string? ImageUrl { get; set; }
 
+    /// <summary>When the plant died, or null while it's alive. Its history and pictures stay.</summary>
+    public DateTime? DiedAt { get; set; }
+
     // User relationship
     public Guid UserId { get; set; }
     public User User { get; set; } = null!;

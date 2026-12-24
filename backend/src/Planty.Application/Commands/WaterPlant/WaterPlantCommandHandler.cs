@@ -26,6 +26,7 @@ namespace Planty.Application.Commands.WaterPlant
         {
 
             var plant = await ValidatePlantCarePermissionAsync(request.PlantId, request.UserId, cancellationToken);
+            EnsureAlive(plant);
 
             // Create a new watering record
             var watering = new Watering

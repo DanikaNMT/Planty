@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Droplet, Plus, Sprout, UsersRound } from 'lucide-react';
 import { feedPlant, getPlants, waterPlant } from '../api/plants.js';
-import { canCare, dueTasks, keepSharing, small } from '../lib/care.js';
-import { daysFromToday, formatDue, plural } from '../lib/dates.js';
+import { canCare, dueTasks, isAlive, keepSharing, small } from '../lib/care.js';
+import { daysFromToday, formatDay, formatDue, plural } from '../lib/dates.js';
 import { clearDraft, importDraft, readDraft } from '../lib/draft.js';
 import { useAction, useLoad } from '../lib/useLoad.js';
 import { PlantPhoto } from '../components/PlantArt.jsx';
@@ -32,11 +32,11 @@ function PlantTile({ plant }) {
   const due = plant.nextWateringDue;
   return (
     <li>
-      <Link to={`/plant/${plant.id}`} className="tile">
+      <Link to={`/plant/${plant.id}`} className={`tile ${plant.diedAt ? 'dead' : ''}`}>
         <PlantPhoto plant={plant} url={small(plant.latestPictureUrl)} />
         <b>{plant.name}</b>
         {plant.speciesName && plant.speciesName !== plant.name && <span>{plant.speciesName}</span>}
-        <span className={due && daysFromToday(due) < 0 ? 'late' : 'muted'}>{due ? `Water ${formatDue(due)}` : 'No schedule'}</span>
+        <span className={due && daysFromToday(due) < 0 ? 'late' : 'muted'}>{plant.diedAt ? `Died ${formatDay(plant.diedAt)}` : due ? `Water ${formatDue(due)}` : 'No schedule'}</span>
         {plant.isShared && <span className="muted with-icon"><UsersRound aria-hidden="true" />{plant.ownerName}</span>}
       </Link>
     </li>
@@ -96,9 +96,11 @@ export function PlantsPage() {
           </span>
         </div>
       )}
-      <Loaded state={state}>{(plants) => {
+      <Loaded state={state}>{(all) => {
         if (adding.busy) return <p className="loading" role="status">Saving your schedule</p>;
-        if (!plants.length) {
+        const plants = all.filter(isAlive);
+        const dead = all.filter((p) => p.diedAt).sort((a, b) => new Date(b.diedAt) - new Date(a.diedAt));
+        if (!all.length) {
           return (
             <Empty title="Start with the plant closest to you" action={<Link to="/new" className="button primary">Add your first plant</Link>}>
               Give it a name and say how often it needs water. It shows up here when it's due.
@@ -114,15 +116,15 @@ export function PlantsPage() {
         const next = plants.filter((p) => p.nextWateringDue).sort((a, b) => new Date(a.nextWateringDue) - new Date(b.nextWateringDue))[0];
         return (
           <>
-            <section className="today">
+            {plants.length > 0 && <section className="today">
               <h2>{tasks.length ? `${plural(tasks.length, 'thing')} to do today` : 'Nothing to do today'}</h2>
               {tasks.length > 0
                 ? <ul className="tasks">{tasks.map((t) => <Task key={`${t.plant.id}-${t.kind}`} task={t} busy={busy[`${t.plant.id}-${t.kind}`]} onDo={doTask} />)}</ul>
                 : next && <p className="muted">{next.name} is next, {formatDue(next.nextWateringDue)}.</p>}
-            </section>
+            </section>}
             <section>
               <div className="list-head">
-                <h2>All {plural(plants.length, 'plant')}</h2>
+                <h2>{plants.length ? `All ${plural(plants.length, 'plant')}` : 'No living plants at the moment'}</h2>
                 {plants.length > 8 && (
                   <div className="filters">
                     <input type="search" placeholder="Search" aria-label="Search plants" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -135,8 +137,14 @@ export function PlantsPage() {
                   </div>
                 )}
               </div>
-              {shown.length ? <ul className="tiles">{shown.map((p) => <PlantTile key={p.id} plant={p} />)}</ul> : <p className="muted">No plants match.</p>}
+              {shown.length ? <ul className="tiles">{shown.map((p) => <PlantTile key={p.id} plant={p} />)}</ul> : plants.length > 0 && <p className="muted">No plants match.</p>}
             </section>
+            {dead.length > 0 && (
+              <details className="graveyard">
+                <summary>{plural(dead.length, 'dead plant')}</summary>
+                <ul className="tiles">{dead.map((p) => <PlantTile key={p.id} plant={p} />)}</ul>
+              </details>
+            )}
           </>
         );
       }}</Loaded>

@@ -5,7 +5,7 @@ import { getLocations } from '../api/locations.js';
 import { getPlants } from '../api/plants.js';
 import { deleteShare, getSharesCreated, getSharesReceived, roles, ShareType, updateShare } from '../api/shares.js';
 import { getProfile, updatePassword, updateProfile } from '../api/user.js';
-import { canShare } from '../lib/care.js';
+import { canShare, isAlive } from '../lib/care.js';
 import { formatDay } from '../lib/dates.js';
 import { useAction, useLoad } from '../lib/useLoad.js';
 import { navigate } from '../router.js';
@@ -98,7 +98,7 @@ const subject = (share) => (share.shareType === ShareType.Plant ? share.plantNam
 
 export function SharingPage() {
   const state = useLoad(() => Promise.all([getSharesCreated(), getSharesReceived(), getPlants(), getLocations()])
-    .then(([created, received, plants, locations]) => ({ created, received, plants: plants.filter(canShare), locations: locations.filter(canShare) })));
+    .then(([created, received, plants, locations]) => ({ created, received, plants: plants.filter((p) => canShare(p) && isAlive(p)), locations: locations.filter(canShare) })));
   const [adding, setAdding] = useState(false);
   const toast = useToast();
   const change = useAction(async (share, role) => { await updateShare(share.id, role); await state.reload(); toast(`${share.sharedWithUser.userName} is now ${roles[role].name.toLowerCase()}`); });

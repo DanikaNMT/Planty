@@ -41,7 +41,7 @@ public class UpdateLocationCommandHandler : IRequestHandler<UpdateLocationComman
             location.Name,
             location.Description,
             location.IsDefault,
-            location.Plants?.Count ?? 0,
+            location.Plants?.Count(p => p.DiedAt == null) ?? 0,
             IsShared: false,
             UserRole: null,
             OwnerId: null,

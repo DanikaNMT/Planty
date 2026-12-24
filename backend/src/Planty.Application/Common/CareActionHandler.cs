@@ -36,6 +36,12 @@ public abstract class CareActionHandler<TCareAction> where TCareAction : class
         return plant;
     }
 
+    protected static void EnsureAlive(Plant plant)
+    {
+        if (plant.DiedAt != null)
+            throw new InvalidOperationException($"{plant.Name} is marked as dead.");
+    }
+
     /// <summary>
     /// Calculates the next care action due date based on the interval
     /// </summary>

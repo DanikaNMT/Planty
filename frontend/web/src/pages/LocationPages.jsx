@@ -3,7 +3,7 @@ import { Pencil, Plus, Share2, Trash2 } from 'lucide-react';
 import { createLocation, deleteLocation, getLocation, getLocations, updateLocation } from '../api/locations.js';
 import { getPlants, updatePlant } from '../api/plants.js';
 import { ShareType } from '../api/shares.js';
-import { canEdit, canShare } from '../lib/care.js';
+import { canEdit, canShare, isAlive } from '../lib/care.js';
 import { plural } from '../lib/dates.js';
 import { useAction, useLoad } from '../lib/useLoad.js';
 import { navigate } from '../router.js';
@@ -63,7 +63,7 @@ export function LocationsPage() {
 }
 
 export function LocationPage({ id }) {
-  const state = useLoad(() => Promise.all([getLocation(id), getPlants()]).then(([location, plants]) => ({ location, plants })), [id]);
+  const state = useLoad(() => Promise.all([getLocation(id), getPlants()]).then(([location, plants]) => ({ location, plants: plants.filter(isAlive) })), [id]);
   const [editing, setEditing] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [moving, setMoving] = useState(false);
