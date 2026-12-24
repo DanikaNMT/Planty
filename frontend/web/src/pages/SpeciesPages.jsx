@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { getPlants } from '../api/plants.js';
 import { createSpecies, deleteSpecies, getSpecies, getSpeciesById, updateSpecies } from '../api/species.js';
-import { small } from '../lib/care.js';
+import { isAlive, small } from '../lib/care.js';
 import { every, formatDue, plural } from '../lib/dates.js';
 import { useAction, useLoad } from '../lib/useLoad.js';
 import { navigate } from '../router.js';
@@ -73,7 +73,7 @@ export function SpeciesListPage() {
 }
 
 export function SpeciesPage({ id }) {
-  const state = useLoad(() => Promise.all([getSpeciesById(id), getPlants()]).then(([species, plants]) => ({ species, plants: plants.filter((p) => p.speciesId === id) })), [id]);
+  const state = useLoad(() => Promise.all([getSpeciesById(id), getPlants()]).then(([species, plants]) => ({ species, plants: plants.filter((p) => p.speciesId === id && isAlive(p)) })), [id]);
   const [editing, setEditing] = useState(false);
   const toast = useToast();
   const remove = useAction(async (species) => {

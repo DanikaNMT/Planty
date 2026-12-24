@@ -53,7 +53,7 @@ public class GetSpeciesByIdQueryHandler : IRequestHandler<GetSpeciesByIdQuery, S
             species.Description,
             species.WateringIntervalDays,
             species.FertilizationIntervalDays,
-            species.Plants.Count,
+            species.Plants.Count(p => p.DiedAt == null),
             !isOwner,
             !isOwner ? species.UserId : null,
             !isOwner ? species.User?.UserName : null

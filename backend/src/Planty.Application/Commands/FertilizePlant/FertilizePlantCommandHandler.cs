@@ -25,6 +25,7 @@ namespace Planty.Application.Commands.FertilizePlant
         public async Task<PlantResponse> Handle(FertilizePlantCommand request, CancellationToken cancellationToken)
         {
             var plant = await ValidatePlantCarePermissionAsync(request.PlantId, request.UserId, cancellationToken);
+            EnsureAlive(plant);
 
             // Create a new fertilization record
             var fertilization = new Fertilization

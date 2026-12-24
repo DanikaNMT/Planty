@@ -22,5 +22,6 @@ public record PlantResponse(
     bool IsShared,
     ShareRoleDto? UserRole,
     Guid? OwnerId,
-    string? OwnerName
+    string? OwnerName,
+    DateTime? DiedAt = null
 );

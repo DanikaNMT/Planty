@@ -67,7 +67,7 @@ public class GetLocationsQueryHandler : IRequestHandler<GetLocationsQuery, IEnum
             location.Name,
             location.Description,
             location.IsDefault,
-            location.Plants?.Count ?? 0,
+            location.Plants?.Count(p => p.DiedAt == null) ?? 0,
             isShared,
             userRole,
             ownerId,

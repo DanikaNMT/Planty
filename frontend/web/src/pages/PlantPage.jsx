@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { Camera, Droplet, Pencil, Share2, Sprout } from 'lucide-react';
-import { createPlant, feedPlant, getCareHistory, getPlant, updatePlant, uploadPicture, waterPlant } from '../api/plants.js';
+import { Camera, Droplet, Leaf, Pencil, Share2, Sprout } from 'lucide-react';
+import { createPlant, feedPlant, getCareHistory, getPlant, markAlive, markDead, updatePlant, uploadPicture, waterPlant } from '../api/plants.js';
 import { getLocations } from '../api/locations.js';
 import { createSpecies, getSpecies } from '../api/species.js';
 import { roles, ShareType } from '../api/shares.js';
@@ -10,7 +10,7 @@ import { useAction, useLoad } from '../lib/useLoad.js';
 import { navigate } from '../router.js';
 import { PlantPhoto } from '../components/PlantArt.jsx';
 import { ShareDialog } from '../components/ShareDialog.jsx';
-import { ErrorNote, Field, Link, Loaded, PageHead, useToast } from '../components/ui.jsx';
+import { Dialog, ErrorNote, Field, Link, Loaded, PageHead, useToast } from '../components/ui.jsx';
 
 const NEW = 'new';
 
@@ -105,7 +105,31 @@ function CareLine({ kind, icon: Icon, label, last, interval, due, allowed, onDo,
   );
 }
 
+/** The local date as a date field wants it. */
+const dateValue = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+function DiedDialog({ plant, onDone, onClose }) {
+  const today = dateValue(new Date());
+  const [date, setDate] = useState(today);
+  const { run, busy, error } = useAction(async () => {
+    // Noon, so the date stays the same in nearby time zones; for today, right now
+    onDone(await markDead(plant.id, (date === today ? new Date() : new Date(`${date}T12:00`)).toISOString()));
+    onClose();
+  });
+  return (
+    <Dialog title={`Mark ${plant.name} as dead`} onClose={onClose}>
+      <form onSubmit={(e) => { e.preventDefault(); run(); }}>
+        <p>It won't ask for water or food anymore. Its pictures and history stay, and you can undo this.</p>
+        <Field label="When did it die?">{(p) => <input {...p} type="date" required max={today} value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
+        <ErrorNote>{error}</ErrorNote>
+        <button className="button primary" disabled={busy}>Mark as dead</button>
+      </form>
+    </Dialog>
+  );
+}
+
 const events = {
+  Died: { kind: 'photo', icon: Leaf, text: 'Died' },
   Watering: { kind: 'water', icon: Droplet, text: 'Watered' },
   Fertilization: { kind: 'feed', icon: Sprout, text: 'Fed' },
   Picture: { kind: 'photo', icon: Camera, text: 'Picture added' }
@@ -115,6 +139,7 @@ export function PlantPage({ id }) {
   const state = useLoad(() => Promise.all([getPlant(id), getCareHistory(id)]).then(([plant, history]) => ({ plant, history })), [id]);
   const [editing, setEditing] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [dying, setDying] = useState(false);
   const [all, setAll] = useState(false);
   const file = useRef(null);
   const toast = useToast();
@@ -125,6 +150,8 @@ export function PlantPage({ id }) {
     state.setData((d) => ({ plant: keepSharing(updated, d.plant), history }));
     toast(done);
   });
+  const showPlant = (updated) => state.setData((d) => ({ ...d, plant: keepSharing(updated, d.plant) }));
+  const revive = useAction(async (name) => { showPlant(await markAlive(id)); toast(`${name} is alive again`); });
   const upload = useAction(async (picture) => {
     if (picture.size > 10 * 1024 * 1024) throw new Error('That picture is bigger than 10 MB. Choose a smaller one.');
     await uploadPicture(id, picture);
@@ -133,7 +160,10 @@ export function PlantPage({ id }) {
   });
 
   return (
-    <Loaded state={state}>{({ plant, history }) => {
+    <Loaded state={state}>{({ plant, history: past }) => {
+      const history = plant.diedAt
+        ? [...past, { id: 'died', type: 'Died', timestamp: plant.diedAt }].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+        : past;
       const pictures = history.filter((e) => e.imageUrl);
       const shown = all ? history : history.slice(0, 15);
       if (editing) {
@@ -156,20 +186,28 @@ export function PlantPage({ id }) {
             {canEdit(plant) && <button className="button" onClick={() => setEditing(true)}><Pencil aria-hidden="true" />Edit</button>}
           </PageHead>
           <div className="plant">
-            <PlantPhoto plant={plant} url={plant.latestPictureUrl} alt={`Latest picture of ${plant.name}`} className="large" />
+            <PlantPhoto plant={plant} url={plant.latestPictureUrl} alt={`Latest picture of ${plant.name}`} className={`large ${plant.diedAt ? 'faded' : ''}`} />
             <div className="plant-info">
               {plant.isShared && <p className="note">Shared by {plant.ownerName}. You can: {roles[plant.userRole]?.can.replace(/^Also /, '').toLowerCase()}.</p>}
+              {plant.diedAt ? (
+                <div className="note row">
+                  <span>{plant.name} died {formatPast(plant.diedAt)}. Its pictures and history stay here.</span>
+                  {canEdit(plant) && <button className="button" disabled={revive.busy} onClick={() => revive.run(plant.name)}>It's still alive</button>}
+                </div>
+              ) : <>
               <CareLine kind="water" icon={Droplet} label="Water" last={plant.lastWatered} interval={plant.wateringIntervalDays} due={plant.nextWateringDue}
                 allowed={canCare(plant)} busy={care.busy} onDo={() => care.run(waterPlant, `${plant.name} watered`)} />
               <CareLine kind="feed" icon={Sprout} label="Feed" last={plant.lastFertilized} interval={plant.fertilizationIntervalDays} due={plant.nextFertilizationDue}
                 allowed={canCare(plant)} busy={care.busy} onDo={() => care.run(feedPlant, `${plant.name} fed`)} />
-              <ErrorNote>{care.error || upload.error}</ErrorNote>
+              </>}
+              <ErrorNote>{care.error || upload.error || revive.error}</ErrorNote>
               <dl className="facts">
                 {plant.speciesId && <><dt>Species</dt><dd><Link to={`/species/${plant.speciesId}`}>{plant.speciesName}</Link></dd></>}
                 {plant.locationId && <><dt>Location</dt><dd><Link to={`/locations/${plant.locationId}`}>{plant.location}</Link></dd></>}
                 <dt>Added</dt><dd>{formatDay(plant.dateAdded)}</dd>
               </dl>
               {plant.description && <p className="prose">{plant.description}</p>}
+              {!plant.diedAt && canEdit(plant) && <button className="button quiet died" onClick={() => setDying(true)}>Mark as dead</button>}
             </div>
           </div>
 
@@ -194,11 +232,12 @@ export function PlantPage({ id }) {
             <ol className="history">
               {shown.map((e) => {
                 const { kind, icon: Icon, text } = events[e.type];
-                return <li key={e.id}><i className={`kind ${kind}`}><Icon aria-hidden="true" /></i><span>{text} by {e.userName}{e.notes && <small>{e.notes}</small>}</span><time dateTime={e.timestamp} title={formatTime(e.timestamp)}>{formatDay(e.timestamp)}</time></li>;
+                return <li key={e.id}><i className={`kind ${kind}`}><Icon aria-hidden="true" /></i><span>{text}{e.userName && ` by ${e.userName}`}{e.notes && <small>{e.notes}</small>}</span><time dateTime={e.timestamp} title={formatTime(e.timestamp)}>{formatDay(e.timestamp)}</time></li>;
               })}
             </ol>
             {history.length > shown.length && <button className="button quiet" onClick={() => setAll(true)}>Show all {history.length}</button>}
           </section>
+          {dying && <DiedDialog plant={plant} onClose={() => setDying(false)} onDone={(updated) => { showPlant(updated); toast(`${plant.name} marked as dead`); }} />}
           {sharing && <ShareDialog item={{ type: ShareType.Plant, id, name: plant.name }} onClose={() => setSharing(false)} />}
         </>
       );

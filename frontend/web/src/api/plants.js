@@ -1,4 +1,4 @@
-import { apiFetch, post, put } from './client.js';
+import { apiFetch, del, post, put } from './client.js';
 
 const body = (plant) => ({
   name: plant.name.trim(),
@@ -13,6 +13,8 @@ export const createPlant = (plant) => post('/api/plants', body(plant));
 export const updatePlant = (id, plant) => put(`/api/plants/${id}`, body(plant));
 export const waterPlant = (id) => post(`/api/plants/${id}/water`);
 export const feedPlant = (id) => post(`/api/plants/${id}/fertilize`);
+export const markDead = (id, diedAt) => put(`/api/plants/${id}/died`, { diedAt });
+export const markAlive = (id) => del(`/api/plants/${id}/died`);
 export const getCareHistory = (id) => apiFetch(`/api/plants/${id}/care-history`);
 
 export function uploadPicture(id, file) {

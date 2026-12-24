@@ -28,4 +28,6 @@ export function comingDays(due, interval, length) {
   return days;
 }
 
+export const isAlive = (plant) => !plant.diedAt;
+
 export const small = (url) => url && `${url}?size=small`;

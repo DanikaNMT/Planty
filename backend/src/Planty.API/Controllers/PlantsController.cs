@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Planty.Application.Commands.CreatePlant;
 using Planty.Application.Commands.UpdatePlant;
 using Planty.Application.Commands.FertilizePlant;
+using Planty.Application.Commands.SetPlantDied;
 using Planty.Application.Queries.GetPlantById;
 using Planty.Application.Queries.GetPlants;
 using Planty.Application.Queries.GetPlantWaterings;
@@ -128,6 +129,17 @@ public class PlantsController : ControllerBase
             return NotFound(new { message = ex.Message });
         }
     }
+
+    [HttpPut("{id:guid}/died")]
+    public async Task<ActionResult<PlantResponse>> MarkAsDead(Guid id, PlantDiedRequest request, CancellationToken cancellationToken) =>
+        Ok(await _mediator.Send(new SetPlantDiedCommand(id, UserId, request.DiedAt.UtcDateTime), cancellationToken));
+
+    /// <summary>For a plant that was marked as dead by mistake, or that recovered.</summary>
+    [HttpDelete("{id:guid}/died")]
+    public async Task<ActionResult<PlantResponse>> MarkAsAlive(Guid id, CancellationToken cancellationToken) =>
+        Ok(await _mediator.Send(new SetPlantDiedCommand(id, UserId, null), cancellationToken));
+
+    private Guid UserId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     [HttpPost("{id:guid}/water")]
     public async Task<ActionResult<PlantResponse>> WaterPlant(Guid id, CancellationToken cancellationToken)
