@@ -1,114 +1,59 @@
+using System.Net.Mail;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.IdentityModel.Tokens;
+using Planty.Application.Interfaces;
 using Planty.Domain.Entities;
+using Planty.Domain.Repositories;
 using Planty.Infrastructure.Data;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Security.Cryptography;
-using System.Text;
 
 namespace Planty.API.Controllers
 {
     [ApiController]
     [Route("api/auth")]
-    public class AuthController : ControllerBase
+    public class AuthController(
+        PlantDbContext dbContext,
+        IUserRepository users,
+        IPasswordService passwords,
+        JwtSettings jwt) : ControllerBase
     {
-        private readonly PlantDbContext _dbContext;
-        private readonly IConfiguration _configuration;
-        private readonly ILogger<AuthController> _logger;
-
-        public AuthController(PlantDbContext dbContext, IConfiguration configuration, ILogger<AuthController> logger)
-        {
-            _dbContext = dbContext;
-            _configuration = configuration;
-            _logger = logger;
-        }
-
         [HttpPost("register")]
-        public async Task<IActionResult> Register([FromBody] RegisterRequest request)
+        public async Task<IActionResult> Register([FromBody] RegisterRequest request, CancellationToken cancellationToken)
         {
-            if (await _dbContext.Users.AnyAsync(u => u.Email == request.Email))
-                return BadRequest(new { message = "Email already registered." });
+            var name = request.UserName.Trim();
+            var email = request.Email.Trim();
 
-            var user = new User
+            if (name.Length is 0 or > 100)
+                return BadRequest(new { message = "Choose a name of at most 100 characters." });
+            if (email.Length > 200 || !MailAddress.TryCreate(email, out var parsed) || parsed.Address != email)
+                return BadRequest(new { message = "That doesn't look like an email address." });
+            if (request.Password.Length < 8)
+                return BadRequest(new { message = "Choose a password of at least 8 characters." });
+            if (await users.GetByEmailAsync(email, cancellationToken) != null)
+                return BadRequest(new { message = "Email already registered. Log in instead." });
+
+            dbContext.AddNewUser(new User
             {
-                UserName = request.UserName,
-                Email = request.Email,
-                PasswordHash = HashPassword(request.Password)
-            };
-            _dbContext.Users.Add(user);
-
-            // Create default "Home" location for the new user
-            var defaultLocation = new Location
-            {
-                Name = "Home",
-                Description = "Default home location",
-                IsDefault = true,
-                UserId = user.Id
-            };
-            _dbContext.Locations.Add(defaultLocation);
-
-            await _dbContext.SaveChangesAsync();
+                UserName = name,
+                Email = email,
+                PasswordHash = passwords.HashPassword(request.Password)
+            });
+            await dbContext.SaveChangesAsync(cancellationToken);
             return Ok(new { message = "Registration successful." });
         }
 
         [HttpPost("login")]
-        public async Task<IActionResult> Login([FromBody] LoginRequest request)
+        public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken cancellationToken)
         {
-            var user = await _dbContext.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
-            if (user == null || !VerifyPassword(request.Password, user.PasswordHash))
-                return Unauthorized(new { message = "Invalid credentials." });
+            var user = await users.GetByEmailAsync(request.Email, cancellationToken);
+            if (user == null || !passwords.VerifyPassword(request.Password, user.PasswordHash))
+                return Unauthorized(new { message = "That email and password don't match." });
 
-            var token = GenerateJwtToken(user);
-            return Ok(new { token });
-        }
-
-        private string GenerateJwtToken(User user)
-        {
-            // IMPORTANT: Must match the configuration in Program.cs
-            var jwtKey = Environment.GetEnvironmentVariable("JWT_KEY") ?? _configuration["Jwt:Key"] ?? "THIS_IS_A_SUPER_SECRET_KEY_1234567890!!";
-            var jwtIssuer = Environment.GetEnvironmentVariable("JWT_ISSUER") ?? _configuration["Jwt:Issuer"] ?? "Planty";
-            var jwtAudience = Environment.GetEnvironmentVariable("JWT_AUDIENCE") ?? _configuration["Jwt:Audience"] ?? "PlantyUsers";
-            
-            _logger.LogInformation("Generating JWT token - UserId: {UserId}, Issuer: {Issuer}, Audience: {Audience}, KeySource: {KeySource}, KeyLength: {KeyLength}",
-                user.Id, jwtIssuer, jwtAudience,
-                Environment.GetEnvironmentVariable("JWT_KEY") != null ? "Environment Variable" : "Configuration File",
-                jwtKey.Length);
-            
-            var key = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(jwtKey));
-            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-            var claims = new[]
+            if (passwords.NeedsRehash(user.PasswordHash))
             {
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-                new Claim(JwtRegisteredClaimNames.Email, user.Email),
-                new Claim(ClaimTypes.Name, user.UserName)
-            };
-            var token = new JwtSecurityToken(
-                issuer: jwtIssuer,
-                audience: jwtAudience,
-                claims: claims,
-                expires: DateTime.UtcNow.AddDays(7),
-                signingCredentials: creds
-            );
-            
-            var tokenString = new JwtSecurityTokenHandler().WriteToken(token);
-            _logger.LogInformation("JWT token generated successfully - UserId: {UserId}, Expires: {ExpiresAt}", user.Id, token.ValidTo);
-            return tokenString;
-        }
+                user.PasswordHash = passwords.HashPassword(request.Password);
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
 
-        private static string HashPassword(string password)
-        {
-            using var sha256 = SHA256.Create();
-            var bytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(password));
-            return Convert.ToBase64String(bytes);
-        }
-
-        private static bool VerifyPassword(string password, string hash)
-        {
-            return HashPassword(password) == hash;
+            return Ok(new { token = jwt.CreateToken(user) });
         }
     }
 

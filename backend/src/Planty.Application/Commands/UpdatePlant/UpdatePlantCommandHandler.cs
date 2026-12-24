@@ -44,7 +44,7 @@ public class UpdatePlantCommandHandler : IRequestHandler<UpdatePlantCommand, Pla
         if (request.SpeciesId.HasValue)
         {
             var species = await _speciesRepository.GetByIdAsync(request.SpeciesId.Value, cancellationToken);
-            if (species == null || species.UserId != request.UserId)
+            if (species == null || (species.UserId != request.UserId && species.UserId != plant.UserId))
             {
                 throw new InvalidOperationException($"Species with ID {request.SpeciesId} not found or doesn't belong to user.");
             }
@@ -54,7 +54,7 @@ public class UpdatePlantCommandHandler : IRequestHandler<UpdatePlantCommand, Pla
         if (request.LocationId.HasValue)
         {
             var location = await _locationRepository.GetByIdAsync(request.LocationId.Value, cancellationToken);
-            if (location == null || location.UserId != request.UserId)
+            if (location == null || (location.UserId != request.UserId && location.UserId != plant.UserId))
             {
                 throw new InvalidOperationException($"Location with ID {request.LocationId} not found or doesn't belong to user.");
             }

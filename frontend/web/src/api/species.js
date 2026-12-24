@@ -1,39 +1,14 @@
-import { apiFetch } from './client.js';
+import { apiFetch, del, post, put } from './client.js';
 
-export function getSpecies() {
-  return apiFetch('/api/species');
-}
+const body = (species) => ({
+  name: species.name.trim(),
+  description: species.description?.trim() || null,
+  wateringIntervalDays: Number(species.wateringIntervalDays) || null,
+  fertilizationIntervalDays: Number(species.fertilizationIntervalDays) || null
+});
 
-export function getSpeciesById(id) {
-  return apiFetch(`/api/species/${id}`);
-}
-
-export function createSpecies(data) {
-  return apiFetch('/api/species', {
-    method: 'POST',
-    body: JSON.stringify({
-      name: data.name,
-      description: data.description || null,
-      wateringIntervalDays: data.wateringIntervalDays ? Number(data.wateringIntervalDays) : null,
-      fertilizationIntervalDays: data.fertilizationIntervalDays ? Number(data.fertilizationIntervalDays) : null
-    })
-  });
-}
-
-export function updateSpecies(id, data) {
-  return apiFetch(`/api/species/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify({
-      name: data.name,
-      description: data.description || null,
-      wateringIntervalDays: data.wateringIntervalDays ? Number(data.wateringIntervalDays) : null,
-      fertilizationIntervalDays: data.fertilizationIntervalDays ? Number(data.fertilizationIntervalDays) : null
-    })
-  });
-}
-
-export function deleteSpecies(id) {
-  return apiFetch(`/api/species/${id}`, {
-    method: 'DELETE'
-  });
-}
+export const getSpecies = () => apiFetch('/api/species');
+export const getSpeciesById = (id) => apiFetch(`/api/species/${id}`);
+export const createSpecies = (species) => post('/api/species', body(species));
+export const updateSpecies = (id, species) => put(`/api/species/${id}`, body(species));
+export const deleteSpecies = (id) => del(`/api/species/${id}`);

@@ -6,6 +6,10 @@ public class User
     public string UserName { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string PasswordHash { get; set; } = string.Empty;
+
+    /// <summary>Google's id for this person, once they have logged in with Google.</summary>
+    public string? GoogleId { get; set; }
+
     public ICollection<Plant> Plants { get; set; } = new List<Plant>();
     public ICollection<Location> Locations { get; set; } = new List<Location>();
     public ICollection<Species> Species { get; set; } = new List<Species>();

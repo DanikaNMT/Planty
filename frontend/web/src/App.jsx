@@ -1,103 +1,96 @@
-import React, { useState } from 'react';
-import { useRouter } from './router.js';
-import { HomePage } from './pages/HomePage.jsx';
-import { PlantDetailPage } from './pages/PlantDetailPage.jsx';
-import { NewPlantPage } from './pages/NewPlantPage.jsx';
-import { TodosPage } from './pages/TodosPage.jsx';
+import { useEffect, useState } from 'react';
+import { CalendarDays, Flower2, Leaf, MapPin, UserRound } from 'lucide-react';
+import { clearToken, getToken, saveToken } from './api/client.js';
+import { navigate, useRoute } from './router.js';
+import { Brand, Empty, Link, ToastProvider } from './components/ui.jsx';
 import { AuthPage } from './pages/AuthPage.jsx';
-import { SpeciesPage } from './pages/SpeciesPage.jsx';
-import { NewSpeciesPage } from './pages/NewSpeciesPage.jsx';
-import { SpeciesDetailPage } from './pages/SpeciesDetailPage.jsx';
-import { LocationsPage } from './pages/LocationsPage.jsx';
-import { NewLocationPage } from './pages/NewLocationPage.jsx';
-import { LocationDetailPage } from './pages/LocationDetailPage.jsx';
-import { SettingsPage } from './pages/SettingsPage.jsx';
+import { LandingPage } from './pages/LandingPage.jsx';
+import { PlantsPage } from './pages/PlantsPage.jsx';
+import { NewPlantPage, PlantPage } from './pages/PlantPage.jsx';
+import { SchedulePage } from './pages/SchedulePage.jsx';
+import { NewSpeciesPage, SpeciesListPage, SpeciesPage } from './pages/SpeciesPages.jsx';
+import { LocationPage, LocationsPage, NewLocationPage } from './pages/LocationPages.jsx';
+import { SettingsPage, SharingPage } from './pages/SettingsPages.jsx';
+
+const pages = {
+  plants: PlantsPage, 'plant-new': NewPlantPage, plant: PlantPage, schedule: SchedulePage,
+  'species-list': SpeciesListPage, 'species-new': NewSpeciesPage, species: SpeciesPage,
+  locations: LocationsPage, 'location-new': NewLocationPage, location: LocationPage,
+  settings: SettingsPage, sharing: SharingPage
+};
+
+const menu = [
+  { to: '/', label: 'Plants', icon: Leaf, names: ['plants', 'plant', 'plant-new'] },
+  { to: '/schedule', label: 'Schedule', icon: CalendarDays, names: ['schedule'] },
+  { to: '/species', label: 'Species', icon: Flower2, names: ['species-list', 'species', 'species-new'] },
+  { to: '/locations', label: 'Locations', icon: MapPin, names: ['locations', 'location', 'location-new'] },
+  { to: '/settings', label: 'Account', icon: UserRound, names: ['settings', 'sharing'] }
+];
+
+const NotFound = () => (
+  <Empty title="There's nothing at this address" action={<Link to="/" className="button">Go to the start page</Link>}>
+    The link may be old or mistyped.
+  </Empty>
+);
 
 export default function App() {
-  const { route, navigate } = useRouter();
-  const [token, setToken] = useState(() => localStorage.getItem('jwt'));
-  const [authMode, setAuthMode] = useState('login');
+  const route = useRoute();
+  const [loggedIn, setLoggedIn] = useState(() => !!getToken());
+  // Where to go after logging in, for someone who opened a link to a plant
+  const [after, setAfter] = useState('/');
+  const [ended, setEnded] = useState(false);
 
-  function handleAuth(newToken) {
-    setToken(newToken);
-    localStorage.setItem('jwt', newToken);
+  useEffect(() => {
+    const onEnd = () => { setEnded(true); setLoggedIn(false); };
+    window.addEventListener('planty:session-ended', onEnd);
+    return () => window.removeEventListener('planty:session-ended', onEnd);
+  }, []);
+
+  const authPage = route.name === 'login' || route.name === 'register';
+  const known = authPage || route.name in pages;
+
+  useEffect(() => {
+    if (!loggedIn && !authPage && known && (route.name !== 'plants' || ended)) {
+      setAfter(window.location.pathname);
+      navigate('/login', { replace: true });
+    }
+    if (loggedIn && authPage) navigate('/', { replace: true });
+  }, [loggedIn, authPage, known, ended, route.name]);
+
+  function login(token) {
+    saveToken(token);
+    setEnded(false);
+    setLoggedIn(true);
+    navigate(after, { replace: true });
+    setAfter('/');
+  }
+
+  function logout() {
+    clearToken();
+    setLoggedIn(false);
     navigate('/');
   }
 
-  function handleLogout() {
-    setToken(null);
-    localStorage.removeItem('jwt');
-    navigate('/');
+  if (!loggedIn) {
+    if (authPage) return <AuthPage key={route.name} mode={route.name} ended={ended} onLogin={login} />;
+    if (route.name === 'plants' && !ended) return <LandingPage />;
+    return known ? null : <main className="page"><NotFound /></main>;
   }
 
-  if (!token) {
-    return <AuthPage onAuth={handleAuth} mode={authMode} switchMode={() => setAuthMode(m => m === 'login' ? 'register' : 'login')} />;
-  }
-
-  let page;
-  switch (route.name) {
-    case 'home':
-      page = <HomePage navigate={navigate} />; break;
-    case 'plant':
-      page = <PlantDetailPage id={route.id} navigate={navigate} />; break;
-    case 'new':
-      page = <NewPlantPage navigate={navigate} />; break;
-    case 'todos':
-      page = <TodosPage navigate={navigate} />; break;
-    case 'species':
-      page = <SpeciesPage navigate={navigate} />; break;
-    case 'species-new':
-      page = <NewSpeciesPage navigate={navigate} />; break;
-    case 'species-detail':
-      page = <SpeciesDetailPage id={route.id} navigate={navigate} />; break;
-    case 'locations':
-      page = <LocationsPage navigate={navigate} />; break;
-    case 'locations-new':
-      page = <NewLocationPage navigate={navigate} />; break;
-    case 'location-detail':
-      page = <LocationDetailPage id={route.id} navigate={navigate} />; break;
-    case 'settings':
-      page = <SettingsPage navigate={navigate} />; break;
-    default:
-      page = (
-        <div className="empty-state">
-          <div className="empty-state-icon">🌵</div>
-          <h2 className="empty-state-title">Page Not Found</h2>
-          <p className="empty-state-message">Oops! This plant doesn't exist in our garden.</p>
-          <button onClick={() => navigate('/')}>🏡 Go Home</button>
-        </div>
-      );
-  }
-
+  const Page = pages[route.name] ?? NotFound;
   return (
-    <div className="app-container">
-      <header className="app-header">
-        <h1 className="app-title">
-          <span>🌱</span>
-          Planty
-        </h1>
-        <div style={{ display: 'flex', gap: 'var(--spacing-sm)', alignItems: 'center' }}>
-          <button onClick={() => navigate('/')} className="btn-outline btn-small">
-            🏡 Home
-          </button>
-          <button onClick={() => navigate('/species')} className="btn-outline btn-small">
-            🌺 Species
-          </button>
-          <button onClick={() => navigate('/locations')} className="btn-outline btn-small">
-            📍 Locations
-          </button>
-          <button onClick={() => navigate('/todos')} className="btn-outline btn-small">
-            ✅ Todos
-          </button>
-          <button onClick={() => navigate('/settings')} className="btn-outline btn-small">
-            ⚙️ Settings
-          </button>
-          <button onClick={handleLogout} className="btn-outline btn-small">
-            👋 Logout
-          </button>
-        </div>
+    <ToastProvider>
+      <header className="bar">
+        <Brand />
+        <nav aria-label="Main">
+          {menu.map(({ to, label, icon: Icon, names }) => (
+            <Link key={to} to={to} aria-current={names.includes(route.name) ? 'page' : undefined}>
+              <Icon aria-hidden="true" />{label}
+            </Link>
+          ))}
+        </nav>
       </header>
-      {page}
-    </div>
+      <main className="page"><Page key={route.id ?? route.name} id={route.id} logout={logout} /></main>
+    </ToastProvider>
   );
 }

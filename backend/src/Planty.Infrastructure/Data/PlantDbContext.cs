@@ -106,6 +106,8 @@ public class PlantDbContext : DbContext
             entity.Property(e => e.UserName).IsRequired().HasMaxLength(100);
             entity.Property(e => e.Email).IsRequired().HasMaxLength(200);
             entity.Property(e => e.PasswordHash).IsRequired();
+            entity.Property(e => e.GoogleId).HasMaxLength(255);
+            entity.HasIndex(e => e.GoogleId).IsUnique();
         });
 
         modelBuilder.Entity<Location>(entity =>

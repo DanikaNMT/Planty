@@ -34,7 +34,7 @@ public class UpdateUserProfileCommandHandler : IRequestHandler<UpdateUserProfile
 
         // Update user properties
         user.UserName = request.UserName;
-        user.Email = request.Email;
+        user.Email = request.Email.Trim();
 
         await _userRepository.UpdateAsync(user, cancellationToken);
         await _userRepository.SaveChangesAsync(cancellationToken);
@@ -42,7 +42,9 @@ public class UpdateUserProfileCommandHandler : IRequestHandler<UpdateUserProfile
         return new UserProfileResponse(
             user.Id,
             user.UserName,
-            user.Email
+            user.Email,
+            user.PasswordHash != "",
+            user.GoogleId != null
         );
     }
 }

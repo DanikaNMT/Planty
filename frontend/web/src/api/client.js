@@ -1,45 +1,43 @@
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:5153';
+const TOKEN = 'jwt';
+
+export const getToken = () => localStorage.getItem(TOKEN);
+export const saveToken = (token) => localStorage.setItem(TOKEN, token);
+export const clearToken = () => localStorage.removeItem(TOKEN);
+
+const messages = {
+  413: 'That file is too big. Pictures can be up to 10 MB.',
+  429: 'Too many tries. Wait a minute and try again.'
+};
 
 export async function apiFetch(path, options = {}) {
-  const token = localStorage.getItem('jwt');
-  
-  // Don't set Content-Type for FormData (browser will set it with boundary)
-  const headers = { ...(options.headers || {}) };
-  if (!(options.body instanceof FormData)) {
-    headers['Content-Type'] = 'application/json';
+  const token = getToken();
+  const headers = { ...options.headers };
+  // For a file upload the browser sets the content type itself
+  if (options.body && !(options.body instanceof FormData)) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  let response;
+  try {
+    response = await fetch(path, { ...options, headers });
+  } catch {
+    throw new Error("Can't reach Planty. Check your connection and try again.");
   }
-  
-  if (token) headers['Authorization'] = `Bearer ${token}`;
-  
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers,
-    ...options
-  });
-  
-  if (!res.ok) {
-    let errorMessage = `HTTP ${res.status} ${res.statusText}`;
-    
-    try {
-      const contentType = res.headers.get('content-type') || '';
-      if (contentType.includes('application/json')) {
-        const errorData = await res.json();
-        // Extract message from various error response formats
-        errorMessage = errorData.message || errorData.title || errorData.error || errorMessage;
-      } else {
-        const text = await res.text();
-        if (text) errorMessage += ': ' + text;
-      }
-    } catch (parseError) {
-      // If parsing fails, keep the default error message
-    }
-    
-    throw new Error(errorMessage);
+
+  const isJson = (response.headers.get('content-type') || '').includes('json');
+  const body = isJson ? await response.json().catch(() => null) : null;
+
+  if (response.ok) return body;
+
+  if (response.status === 401 && token && !path.startsWith('/api/auth/')) {
+    clearToken();
+    window.dispatchEvent(new Event('planty:session-ended'));
   }
-  
-  if (res.status === 204) return null;
-  const ct = res.headers.get('content-type') || '';
-  if (ct.includes('application/json')) {
-    return res.json();
-  }
-  return res.text();
+  const error = new Error(messages[response.status] || body?.message || body?.title
+    || (response.status === 404 ? "We couldn't find that." : 'Something went wrong. Try again in a moment.'));
+  error.status = response.status;
+  throw error;
 }
+
+export const post = (path, data) => apiFetch(path, { method: 'POST', body: data && JSON.stringify(data) });
+export const put = (path, data) => apiFetch(path, { method: 'PUT', body: JSON.stringify(data) });
+export const del = (path) => apiFetch(path, { method: 'DELETE' });

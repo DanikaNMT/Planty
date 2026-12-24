@@ -26,8 +26,8 @@ public class UpdatePasswordCommandHandler : IRequestHandler<UpdatePasswordComman
             throw new InvalidOperationException($"User with ID {request.UserId} not found.");
         }
 
-        // Verify current password
-        if (!_passwordService.VerifyPassword(request.CurrentPassword, user.PasswordHash))
+        // Verify current password. Accounts created with Google don't have one yet.
+        if (user.PasswordHash != "" && !_passwordService.VerifyPassword(request.CurrentPassword, user.PasswordHash))
         {
             throw new InvalidOperationException("Current password is incorrect.");
         }

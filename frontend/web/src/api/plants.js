@@ -1,78 +1,22 @@
-import { apiFetch } from './client.js';
+import { apiFetch, post, put } from './client.js';
 
-export function getPlants() {
-  return apiFetch('/api/plants');
-}
+const body = (plant) => ({
+  name: plant.name.trim(),
+  speciesId: plant.speciesId || null,
+  description: plant.description?.trim() || null,
+  locationId: plant.locationId || null
+});
 
-export function getPlantTodos(hoursAhead = 24) {
-  return apiFetch(`/api/plants/todos?hoursAhead=${hoursAhead}`);
-}
+export const getPlants = () => apiFetch('/api/plants');
+export const getPlant = (id) => apiFetch(`/api/plants/${id}`);
+export const createPlant = (plant) => post('/api/plants', body(plant));
+export const updatePlant = (id, plant) => put(`/api/plants/${id}`, body(plant));
+export const waterPlant = (id) => post(`/api/plants/${id}/water`);
+export const feedPlant = (id) => post(`/api/plants/${id}/fertilize`);
+export const getCareHistory = (id) => apiFetch(`/api/plants/${id}/care-history`);
 
-export function getPlant(id) {
-  return apiFetch(`/api/plants/${id}`);
-}
-
-export function createPlant(data) {
-  return apiFetch('/api/plants', {
-    method: 'POST',
-    body: JSON.stringify({
-      name: data.name,
-      speciesId: data.speciesId || null,
-      description: data.description || null,
-      locationId: data.locationId || null
-    })
-  });
-}
-
-export function updatePlant(id, data) {
-  return apiFetch(`/api/plants/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify({
-      name: data.name,
-      speciesId: data.speciesId || null,
-      description: data.description || null,
-      locationId: data.locationId || null
-    })
-  });
-}
-
-export function waterPlant(id) {
-  return apiFetch(`/api/plants/${id}/water`, {
-    method: 'POST'
-  });
-}
-
-export function getPlantWaterings(id) {
-  return apiFetch(`/api/plants/${id}/waterings`);
-}
-
-export function fertilizePlant(id) {
-  return apiFetch(`/api/plants/${id}/fertilize`, {
-    method: 'POST'
-  });
-}
-
-export function getPlantFertilizations(id) {
-  return apiFetch(`/api/plants/${id}/fertilizations`);
-}
-
-export function getPlantCareHistory(id) {
-  return apiFetch(`/api/plants/${id}/care-history`);
-}
-
-export function uploadPlantPicture(id, file, notes = null) {
-  const formData = new FormData();
-  formData.append('file', file);
-  if (notes) {
-    formData.append('notes', notes);
-  }
-  
-  return apiFetch(`/api/plants/${id}/pictures`, {
-    method: 'POST',
-    body: formData
-  });
-}
-
-export function getLocations() {
-  return apiFetch('/api/locations');
+export function uploadPicture(id, file) {
+  const form = new FormData();
+  form.append('file', file);
+  return apiFetch(`/api/plants/${id}/pictures`, { method: 'POST', body: form });
 }

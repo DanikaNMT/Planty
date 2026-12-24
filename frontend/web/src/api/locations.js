@@ -1,29 +1,7 @@
-import { apiFetch } from './client.js';
+import { apiFetch, del, post, put } from './client.js';
 
-export function getLocations() {
-  return apiFetch('/api/locations');
-}
-
-export function getLocationById(id) {
-  return apiFetch(`/api/locations/${id}`);
-}
-
-export function createLocation(data) {
-  return apiFetch('/api/locations', {
-    method: 'POST',
-    body: JSON.stringify(data)
-  });
-}
-
-export function updateLocation(id, data) {
-  return apiFetch(`/api/locations/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data)
-  });
-}
-
-export function deleteLocation(id) {
-  return apiFetch(`/api/locations/${id}`, {
-    method: 'DELETE'
-  });
-}
+export const getLocations = () => apiFetch('/api/locations');
+export const getLocation = (id) => apiFetch(`/api/locations/${id}`);
+export const createLocation = (data) => post('/api/locations', data);
+export const updateLocation = (id, data) => put(`/api/locations/${id}`, data);
+export const deleteLocation = (id) => del(`/api/locations/${id}`);

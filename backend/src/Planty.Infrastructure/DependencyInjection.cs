@@ -24,7 +24,10 @@ public static class DependencyInjection
         {
             // PostgreSQL connection string detected
             services.AddDbContext<PlantDbContext>(options =>
-                options.UseNpgsql(connectionString));
+                options
+                    // One query per collection. A single join multiplies waterings by feedings by
+                    // pictures, which gets slow for plants with a long history.
+                    .UseNpgsql(connectionString, o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
         }
         else
         {
