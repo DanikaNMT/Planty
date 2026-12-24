@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Brand, Link } from '../components/ui.jsx';
 
-const EMAIL = 'gifts@arnodece.com';
+const EMAIL = 'planty@arnodece.com';
 
 /** Open to everyone. Keep it in step with what the backend really stores. */
 export function PrivacyPage() {
