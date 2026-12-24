@@ -30,9 +30,14 @@ services:
       ASPNETCORE_URLS: http://+:5000
       ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=${DB_NAME:-plantydb};Username=${DB_USER:-planty};Password=${DB_PASSWORD:-planty_password};"
       Storage__UploadsPath: /app/data/uploads
-      JWT_KEY: ${JWT_KEY:-THIS_IS_A_SUPER_SECRET_KEY_1234567890!!}
+      JWT_KEY: ${JWT_KEY:?Set JWT_KEY in .env, for example with openssl rand -base64 32}
       JWT_ISSUER: ${JWT_ISSUER:-Planty}
       JWT_AUDIENCE: ${JWT_AUDIENCE:-PlantyUsers}
+      # The address people type in. Google sends them back to it after logging in.
+      PUBLIC_URL: ${PUBLIC_URL:-https://planty.arnodece.com}
+      # Leave empty to hide the Google button
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       DB_HOST: ${DB_HOST:-postgres}
       DB_PORT: ${DB_PORT:-5432}
       DB_USER: ${DB_USER:-planty}
@@ -50,11 +55,7 @@ services:
       context: ./frontend/web
       dockerfile: Dockerfile
       target: production
-      args:
-        VITE_API_BASE: ${VITE_API_BASE:-http://planty.arnodece.com}
     container_name: planty-frontend
-    environment:
-      NODE_ENV: production
     networks:
       - planty-network
     restart: unless-stopped

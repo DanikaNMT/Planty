@@ -18,6 +18,7 @@ services:
       target: final
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      PUBLIC_URL: http://localhost:5173
       ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=plantydb;Username=planty;Password=planty_password;"
     ports:
       - "5000:5000"
@@ -34,7 +35,7 @@ services:
       context: ./frontend/web
       target: development  # Use development stage with node_modules
     environment:
-      VITE_API_URL: http://localhost:5000
+      API_PROXY: http://backend:5000
     ports:
       - "5173:5173"
     volumes:

@@ -22,17 +22,19 @@ public class UserRepository : IUserRepository
 
     public async Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken = default)
     {
+        // Capitals don't matter in an email address. An exact match wins, in case two older
+        // accounts differ only in capitals.
+        var lower = email.Trim().ToLower();
         return await _context.Users
-            .FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
+            .Where(u => u.Email.ToLower() == lower)
+            .OrderByDescending(u => u.Email == email)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
-    public async Task<IEnumerable<User>> SearchUsersAsync(string searchTerm, int limit = 10, CancellationToken cancellationToken = default)
+    public async Task<User?> GetByGoogleIdAsync(string googleId, CancellationToken cancellationToken = default)
     {
-        var lowerSearchTerm = searchTerm.ToLower();
         return await _context.Users
-            .Where(u => u.Email.ToLower().Contains(lowerSearchTerm) || u.UserName.ToLower().Contains(lowerSearchTerm))
-            .Take(limit)
-            .ToListAsync(cancellationToken);
+            .FirstOrDefaultAsync(u => u.GoogleId == googleId, cancellationToken);
     }
 
     public Task UpdateAsync(User user, CancellationToken cancellationToken = default)

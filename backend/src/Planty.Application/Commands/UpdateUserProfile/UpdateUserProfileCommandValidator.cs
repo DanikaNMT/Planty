@@ -13,6 +13,6 @@ public class UpdateUserProfileCommandValidator : AbstractValidator<UpdateUserPro
         RuleFor(x => x.Email)
             .NotEmpty().WithMessage("Email is required")
             .EmailAddress().WithMessage("Invalid email format")
-            .MaximumLength(255).WithMessage("Email cannot exceed 255 characters");
+            .MaximumLength(200).WithMessage("Email cannot exceed 200 characters");
     }
 }

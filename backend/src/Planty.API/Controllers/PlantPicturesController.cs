@@ -7,6 +7,7 @@ using Planty.Application.Commands.UploadPlantPicture;
 using Planty.Application.Services;
 using Planty.Contracts.Plants;
 using Planty.Domain.Repositories;
+using Planty.Infrastructure.Services;
 using System.Security.Claims;
 
 [ApiController]
@@ -17,12 +18,14 @@ public class PlantPicturesController : ControllerBase
     private readonly IMediator _mediator;
     private readonly IPlantPictureRepository _pictureRepository;
     private readonly IFileStorageService _fileStorage;
+    private readonly Thumbnails _thumbnails;
 
-    public PlantPicturesController(IMediator mediator, IPlantPictureRepository pictureRepository, IFileStorageService fileStorage)
+    public PlantPicturesController(IMediator mediator, IPlantPictureRepository pictureRepository, IFileStorageService fileStorage, Thumbnails thumbnails)
     {
         _mediator = mediator;
         _pictureRepository = pictureRepository;
         _fileStorage = fileStorage;
+        _thumbnails = thumbnails;
     }
 
     [HttpPost("{id:guid}/pictures")]
@@ -49,7 +52,7 @@ public class PlantPicturesController : ControllerBase
 
     [HttpGet("pictures/{pictureId:guid}")]
     [AllowAnonymous]
-    public async Task<IActionResult> GetPicture(Guid pictureId)
+    public async Task<IActionResult> GetPicture(Guid pictureId, [FromQuery] string? size, CancellationToken cancellationToken)
     {
         var picture = await _pictureRepository.GetByIdAsync(pictureId);
         if (picture == null)
@@ -69,7 +72,10 @@ public class PlantPicturesController : ControllerBase
             _ => "application/octet-stream"
         };
 
-        var fileBytes = await System.IO.File.ReadAllBytesAsync(physicalPath);
-        return File(fileBytes, contentType);
+        // A picture never changes: a new one gets a new id
+        Response.Headers.CacheControl = "private, max-age=31536000, immutable";
+        if (size == "small" && await _thumbnails.GetAsync(pictureId, physicalPath, cancellationToken) is { } small)
+            return PhysicalFile(small, "image/jpeg");
+        return PhysicalFile(physicalPath, contentType);
     }
 }

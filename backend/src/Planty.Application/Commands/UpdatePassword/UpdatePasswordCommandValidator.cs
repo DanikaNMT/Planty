@@ -6,11 +6,8 @@ public class UpdatePasswordCommandValidator : AbstractValidator<UpdatePasswordCo
 {
     public UpdatePasswordCommandValidator()
     {
-        RuleFor(x => x.CurrentPassword)
-            .NotEmpty().WithMessage("Current password is required");
-
         RuleFor(x => x.NewPassword)
             .NotEmpty().WithMessage("New password is required")
-            .MinimumLength(6).WithMessage("New password must be at least 6 characters");
+            .MinimumLength(8).WithMessage("New password must be at least 8 characters");
     }
 }

@@ -15,7 +15,9 @@ public class SearchUsersQueryHandler : IRequestHandler<SearchUsersQuery, IEnumer
 
     public async Task<IEnumerable<UserSearchResult>> Handle(SearchUsersQuery request, CancellationToken cancellationToken)
     {
-        var users = await _userRepository.SearchUsersAsync(request.SearchTerm, 10, cancellationToken);
-        return users.Select(u => new UserSearchResult(u.Id, u.UserName, u.Email));
+        // Only a complete email address finds someone. Partial searches would let anyone with an
+        // account list everybody else's name and email address.
+        var user = await _userRepository.GetByEmailAsync(request.SearchTerm, cancellationToken);
+        return user == null ? [] : [new UserSearchResult(user.Id, user.UserName, user.Email)];
     }
 }

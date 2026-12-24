@@ -25,7 +25,9 @@ public class GetUserProfileQueryHandler : IRequestHandler<GetUserProfileQuery, U
         return new UserProfileResponse(
             user.Id,
             user.UserName,
-            user.Email
+            user.Email,
+            user.PasswordHash != "",
+            user.GoogleId != null
         );
     }
 }

@@ -63,7 +63,7 @@ public class WateringRepositoryTests : IDisposable
     {
         // Arrange
         var watering = new Watering
-        {
+        { UserId = _userId,
             PlantId = _plantId,
             WateredAt = DateTime.UtcNow,
             Notes = "Test watering"
@@ -85,21 +85,21 @@ public class WateringRepositoryTests : IDisposable
     {
         // Arrange
         var watering1 = new Watering
-        {
+        { UserId = _userId,
             PlantId = _plantId,
             WateredAt = DateTime.UtcNow.AddDays(-2),
             Notes = "Two days ago"
         };
 
         var watering2 = new Watering
-        {
+        { UserId = _userId,
             PlantId = _plantId,
             WateredAt = DateTime.UtcNow.AddDays(-1),
             Notes = "Yesterday"
         };
 
         var watering3 = new Watering
-        {
+        { UserId = _userId,
             PlantId = _plantId,
             WateredAt = DateTime.UtcNow,
             Notes = "Today"
@@ -144,14 +144,14 @@ public class WateringRepositoryTests : IDisposable
         await _context.SaveChangesAsync();
 
         var watering1 = new Watering
-        {
+        { UserId = _userId,
             PlantId = _plantId,
             WateredAt = DateTime.UtcNow,
             Notes = "For test plant"
         };
 
         var watering2 = new Watering
-        {
+        { UserId = _userId,
             PlantId = otherPlantId,
             WateredAt = DateTime.UtcNow,
             Notes = "For other plant"

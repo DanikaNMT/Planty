@@ -120,6 +120,6 @@ public class AuthControllerTests : IClassFixture<CustomWebApplicationFactory>
         // Assert
         response.StatusCode.Should().Be(System.Net.HttpStatusCode.Unauthorized);
         var responseContent = await response.Content.ReadAsStringAsync();
-        responseContent.Should().Contain("Invalid credentials");
+        responseContent.Should().Contain("don't match");
     }
 }
