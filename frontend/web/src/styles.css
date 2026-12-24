@@ -257,6 +257,14 @@ summary { padding: 16px 0; font-weight: 600; font-size: 1.0625rem; cursor: point
 .closing p { margin: 12px 0 24px; font-size: 1.125rem; color: #dce9e1; }
 .landing-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; max-width: 1240px; margin: 0 auto; padding: 24px var(--gutter); }
 
+.landing-foot .links { display: flex; gap: 24px; }
+
+.text-page { max-width: 720px; }
+.text-page h2 { margin: 36px 0 10px; }
+.text-page p, .text-page ul { margin-top: 12px; }
+.text-page ul { padding-left: 1.2rem; list-style: disc; }
+.text-page li { margin-top: 8px; }
+
 @media (max-width: 1160px) {
   .hero-grid { grid-template-columns: minmax(0, 1fr); padding-top: 24px; }
   .hero-text { padding-bottom: 0; }

@@ -88,6 +88,7 @@ export function AuthPage({ mode, ended, onLogin }) {
             <p className="auth-switch">
               {creating ? <>Already have an account? <Link to="/login">Log in</Link></> : <>New here? <Link to="/register">Create an account</Link></>}
             </p>
+            <p className="auth-switch"><Link to="/privacy">What Planty stores about you</Link></p>
           </>
         )}
       </main>

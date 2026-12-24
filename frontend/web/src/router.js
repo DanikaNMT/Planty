@@ -4,6 +4,7 @@ const routes = [
   [/^\/$/, 'plants'],
   [/^\/login$/, 'login'],
   [/^\/register$/, 'register'],
+  [/^\/privacy$/, 'privacy'],
   [/^\/new$/, 'plant-new'],
   [/^\/plant\/([^/]+)$/, 'plant'],
   [/^\/(?:schedule|todos)$/, 'schedule'],

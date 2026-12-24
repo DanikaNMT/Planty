@@ -142,7 +142,7 @@ export function LandingPage() {
         <button type="button" className="button tag" onClick={() => { if (plants.length) saveDraft(plants); navigate('/register'); }}>{plants.length ? 'Save this schedule' : 'Create a free account'}</button>
       </section>
 
-      <footer className="landing-foot"><span>Planty is made by <a href="https://arnodece.com">Arno Deceuninck</a></span><Link to="/login">Log in</Link></footer>
+      <footer className="landing-foot"><span>Planty is made by <a href="https://arnodece.com">Arno Deceuninck</a></span><span className="links"><Link to="/privacy">Privacy</Link><Link to="/login">Log in</Link></span></footer>
     </div>
   );
 }

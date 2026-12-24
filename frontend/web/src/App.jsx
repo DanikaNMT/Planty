@@ -5,6 +5,7 @@ import { navigate, useRoute } from './router.js';
 import { Brand, Empty, Link, ToastProvider } from './components/ui.jsx';
 import { AuthPage } from './pages/AuthPage.jsx';
 import { LandingPage } from './pages/LandingPage.jsx';
+import { PrivacyPage } from './pages/PrivacyPage.jsx';
 import { PlantsPage } from './pages/PlantsPage.jsx';
 import { NewPlantPage, PlantPage } from './pages/PlantPage.jsx';
 import { SchedulePage } from './pages/SchedulePage.jsx';
@@ -70,6 +71,8 @@ export default function App() {
     setLoggedIn(false);
     navigate('/');
   }
+
+  if (route.name === 'privacy') return <PrivacyPage />;
 
   if (!loggedIn) {
     if (authPage) return <AuthPage key={route.name} mode={route.name} ended={ended} onLogin={login} />;
